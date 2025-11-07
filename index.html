@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>نجم نوفمبر الوطني — مسابقة الطلاب</title>
+  <style>
+    body{font-family: "Segoe UI", Tahoma, Arial; background:#f5f7fb; color:#1b2430; margin:0; padding:20px; display:flex; justify-content:center; align-items:flex-start; min-height:100vh;}
+    .card{width:100%; max-width:560px; background:white; border-radius:12px; box-shadow:0 6px 20px rgba(15,30,60,0.08); padding:22px;}
+    h1{margin:0 0 8px 0; font-size:20px; text-align:center;}
+    p.lead{margin:0 0 18px 0; text-align:center; color:#51607a;}
+    label{display:block; margin-top:10px; font-weight:600;}
+    input[type="text"], textarea, select{width:100%; padding:10px 12px; margin-top:6px; border:1px solid #e3e8ef; border-radius:8px; box-sizing:border-box; font-size:14px;}
+    textarea{min-height:100px; resize:vertical;}
+    .row{display:flex; gap:10px;}
+    .row > *{flex:1;}
+    button{margin-top:14px; width:100%; padding:12px; border-radius:10px; border:none; font-weight:700; cursor:pointer; background:#0b5cff; color:white; font-size:15px;}
+    .note{margin-top:12px; color:#6b7280; font-size:13px;}
+    .status{margin-top:12px; padding:10px; border-radius:8px; display:none;}
+    .status.success{display:block; background:#e6fff3; color:#034d2a;}
+    .status.error{display:block; background:#fff0f0; color:#6b0f0f;}
+    footer{margin-top:16px; font-size:12px; color:#8891a6; text-align:center;}
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-labelledby="title">
+    <h1 id="title">⭐ نجم نوفمبر الوطني</h1>
+    <p class="lead">أدخل اسمك وصفك وإجابة السؤال لهذا الأسبوع</p>
+
+    <form id="entryForm">
+      <label for="name">اسم الطالب</label>
+      <input id="name" name="name" type="text" placeholder="مثال: محمد بن علي" required>
+
+      <label for="class">الصف</label>
+      <input id="class" name="class" type="text" placeholder="مثال: 9-أ" required>
+
+      <label for="answer">الإجابة</label>
+      <textarea id="answer" name="answer" placeholder="اكتب إجابتك هنا..." required></textarea>
+
+      <button type="submit">إرسال الإجابة</button>
+    </form>
+
+    <div id="status" class="status"></div>
+    <p class="note">لن يتم عرض إجابات الطلاب الآخرين عبر هذا الرابط. تُخزن الإجابات في جدول خاص للمعلمين.</p>
+    <footer>الاستلام أيام الإثنين فقط (حسب إعدادات المنظم)</footer>
+  </div>
+
+<script>
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby_FTp6PETyYYYchKzQy1PtcD9ZVve8iF76O4ZoJV27bmn7infjGlpA3OMvjeYOgpwe/exec";
+
+document.getElementById("entryForm").addEventListener("submit", async function(e){
+  e.preventDefault();
+  const name = document.getElementById("name").value.trim();
+  const klass = document.getElementById("class").value.trim();
+  const answer = document.getElementById("answer").value.trim();
+  const statusEl = document.getElementById("status");
+  statusEl.style.display = "none";
+
+  if(!WEB_APP_URL) {
+    statusEl.className = "status error";
+    statusEl.textContent = "لم يتم إعداد رابط الخادم.";
+    statusEl.style.display = "block";
+    return;
+  }
+
+  try {
+    // نرسل clientDate بصيغة YYYY-MM-DD ليتأكد الخادم من تاريخ العميل
+    const clientDate = new Date().toISOString().slice(0,10);
+
+    const payload = {
+      name: name,
+      class: klass,
+      answer: answer,
+      clientDate: clientDate
+    };
+
+    const resp = await fetch(WEB_APP_URL, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+
+    const data = await resp.json();
+    if (data.success) {
+      statusEl.className = "status success";
+      statusEl.textContent = data.message || "تم الإرسال بنجاح.";
+      document.getElementById("entryForm").reset();
+    } else {
+      statusEl.className = "status error";
+      statusEl.textContent = data.message || "حدث خطأ أثناء الإرسال.";
+    }
+    statusEl.style.display = "block";
+  } catch (err) {
+    statusEl.className = "status error";
+    statusEl.textContent = "خطأ في الاتصال: " + err.message;
+    statusEl.style.display = "block";
+  }
+});
+</script>
+</body>
+</html>
